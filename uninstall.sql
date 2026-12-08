@@ -1,1 +1,46 @@
---un install script
+-- =====================================================================
+-- uninstall.sql   Removes all project objects so install.sql can be re-run.
+-- Run connected as WMS from the project root:  @uninstall.sql
+-- Drops children before parents. Errors for missing objects are ignored.
+-- Teammates: add your own DROP statements ABOVE the Ismail block.
+-- =====================================================================
+SET ECHO ON
+WHENEVER SQLERROR CONTINUE
+
+-- ---- (Tooba) materialized views, views, STOCK_TRANSACTION ----
+-- ---- (Tahir) triggers, packages, STOCK_TRANSFER, STOCK_DISPATCH, INVENTORY, AUDIT_LOG ----
+
+-- ---- Ismail: distribution objects ----
+DROP MATERIALIZED VIEW mv_inv_khi_replica;
+DROP VIEW inventory_global;
+DROP DATABASE LINK lnk_khi;
+DROP DATABASE LINK lnk_lhe;
+DROP DATABASE LINK lnk_isb;
+
+-- ---- Ismail: views, package ----
+DROP VIEW v_incoming_stock_report;
+DROP VIEW v_supplier_purchase_report;
+DROP PACKAGE pkg_procurement;
+
+-- ---- stand-in tables (owned by Tahir / Tooba once merged) ----
+DROP TABLE stock_transaction CASCADE CONSTRAINTS;
+DROP TABLE inventory         CASCADE CONSTRAINTS;
+DROP SEQUENCE seq_stock_txn;
+
+-- ---- Ismail: procurement and master data ----
+DROP TABLE purchase_details CASCADE CONSTRAINTS;
+DROP TABLE purchase_order   CASCADE CONSTRAINTS;
+DROP TABLE employee         CASCADE CONSTRAINTS;
+DROP TABLE warehouse        CASCADE CONSTRAINTS;
+DROP TABLE supplier         CASCADE CONSTRAINTS;
+DROP TABLE product          CASCADE CONSTRAINTS;
+DROP TABLE category         CASCADE CONSTRAINTS;
+
+DROP SEQUENCE seq_po;
+DROP SEQUENCE seq_employee;
+DROP SEQUENCE seq_warehouse;
+DROP SEQUENCE seq_supplier;
+DROP SEQUENCE seq_product;
+DROP SEQUENCE seq_category;
+
+PROMPT Uninstall finished.
