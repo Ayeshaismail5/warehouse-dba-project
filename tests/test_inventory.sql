@@ -74,12 +74,12 @@ SELECT w.warehouse_name,
        p.product_id,
        p.product_name,
        i.quantity        AS current_stock,
-       i.min_stock_level AS min_required,
-       (i.min_stock_level - i.quantity) AS shortage
+       p.min_stock_level AS min_required,
+       (p.min_stock_level - i.quantity) AS shortage
 FROM   inventory i
 JOIN   product   p ON p.product_id   = i.product_id
 JOIN   warehouse w ON w.warehouse_id = i.warehouse_id
-WHERE  i.quantity < i.min_stock_level
+WHERE  i.quantity < p.min_stock_level
 ORDER  BY shortage DESC;
 
 PROMPT ===== 7. Tahir Report 2: Stock Transfer History Report Query =====

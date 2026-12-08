@@ -167,11 +167,11 @@ CREATE OR REPLACE PACKAGE BODY pkg_inventory AS
   BEGIN
     DBMS_OUTPUT.PUT_LINE('=== LOW STOCK ALERT REPORT ===');
     FOR r IN (SELECT i.warehouse_id, w.warehouse_name, i.product_id, p.product_name,
-                     i.quantity, i.min_stock_level
+                     i.quantity, p.min_stock_level
               FROM   inventory i
               JOIN   product   p ON p.product_id   = i.product_id
               JOIN   warehouse w ON w.warehouse_id = i.warehouse_id
-              WHERE  i.quantity < i.min_stock_level
+              WHERE  i.quantity < p.min_stock_level
               ORDER  BY i.warehouse_id, i.product_id)
     LOOP
       v_found := TRUE;

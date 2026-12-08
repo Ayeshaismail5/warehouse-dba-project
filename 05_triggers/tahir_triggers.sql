@@ -22,13 +22,22 @@ SHOW ERRORS
 CREATE OR REPLACE TRIGGER trg_inv_low_stock
 AFTER INSERT OR UPDATE OF quantity ON inventory
 FOR EACH ROW
+DECLARE
+  v_min_stock product.min_stock_level%TYPE;
 BEGIN
-  IF :NEW.quantity < :NEW.min_stock_level THEN
+  SELECT min_stock_level INTO v_min_stock
+  FROM   product
+  WHERE  product_id = :NEW.product_id;
+
+  IF :NEW.quantity < v_min_stock THEN
     DBMS_OUTPUT.PUT_LINE('WARNING [Low Stock]: Product ' || :NEW.product_id ||
                          ' in Warehouse ' || :NEW.warehouse_id ||
                          ' dropped to ' || :NEW.quantity ||
-                         ' (Min: ' || :NEW.min_stock_level || ')');
+                         ' (Min: ' || v_min_stock || ')');
   END IF;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    NULL;
 END;
 /
 SHOW ERRORS

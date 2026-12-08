@@ -8,13 +8,11 @@ CREATE TABLE inventory (
   product_id       NUMBER(8)   NOT NULL,
   warehouse_id     NUMBER(4)   NOT NULL,
   quantity         NUMBER(10)  DEFAULT 0 NOT NULL,
-  min_stock_level  NUMBER(10)  DEFAULT 10 NOT NULL,
   last_updated     DATE        DEFAULT SYSDATE,
   CONSTRAINT pk_inventory       PRIMARY KEY (product_id, warehouse_id),
   CONSTRAINT fk_inv_product     FOREIGN KEY (product_id)   REFERENCES product (product_id),
   CONSTRAINT fk_inv_warehouse   FOREIGN KEY (warehouse_id) REFERENCES warehouse (warehouse_id),
-  CONSTRAINT ck_inv_qty         CHECK (quantity >= 0),
-  CONSTRAINT ck_inv_min_stock   CHECK (min_stock_level >= 0)
+  CONSTRAINT ck_inv_qty         CHECK (quantity >= 0)
 );
 
 -- 2. STOCK_DISPATCH
@@ -70,4 +68,3 @@ CREATE SEQUENCE seq_dispatch START WITH 1 INCREMENT BY 1 NOCACHE;
 CREATE SEQUENCE seq_transfer START WITH 1 INCREMENT BY 1 NOCACHE;
 CREATE SEQUENCE seq_audit    START WITH 1 INCREMENT BY 1 NOCACHE;
 
-PROMPT Tahir tables and sequences created: INVENTORY, STOCK_DISPATCH, STOCK_TRANSFER, AUDIT_LOG.
