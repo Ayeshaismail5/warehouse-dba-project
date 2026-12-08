@@ -667,7 +667,144 @@ Commit complete.
 SQL> 
 SQL> PROMPT Master data loaded.
 Master data loaded.
-SQL> -- @06_data/inventory_data.sql				   (Tahir)
+SQL> @06_data/inventory_data.sql				(Tahir)
+SQL> -- =====================================================================
+SQL> -- 06_data/inventory_data.sql		  OWNER: Ayesha Tahir
+SQL> -- Initial inventory stock across Warehouses 1 (KHI), 2 (LHE), 3 (ISB)
+SQL> -- =====================================================================
+SQL> 
+SQL> -- Warehouse 1: Karachi Central Warehouse
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (101, 1, 25, 10);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (102, 1, 80, 30);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (103, 1, 12, 15);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (104, 1, 50, 25);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (109, 1, 120, 50);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (110, 1, 60, 30);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (111, 1, 35, 15);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (112, 1, 90, 40);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (128, 1, 150, 80);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (130, 1, 100, 60);
+
+1 row created.
+
+SQL> 
+SQL> -- Warehouse 2: Lahore Distribution Center
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (105, 2, 140, 50);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (106, 2, 95, 40);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (107, 2, 250, 100);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (108, 2, 30, 40);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (116, 2, 180, 60);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (117, 2, 110, 40);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (118, 2, 45, 20);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (119, 2, 75, 30);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (124, 2, 200, 60);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (125, 2, 130, 50);
+
+1 row created.
+
+SQL> 
+SQL> -- Warehouse 3: Islamabad Regional Depot
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (113, 3, 22, 10);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (114, 3, 15, 8);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (115, 3, 6, 10);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (120, 3, 28, 10);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (121, 3, 55, 20);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (122, 3, 48, 20);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (123, 3, 65, 25);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (126, 3, 32, 15);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (127, 3, 40, 20);
+
+1 row created.
+
+SQL> INSERT INTO inventory (product_id, warehouse_id, quantity, min_stock_level) VALUES (129, 3, 90, 40);
+
+1 row created.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> PROMPT Inventory sample data loaded (30 rows across 3 warehouses).
+Inventory sample data loaded (30 rows across 3 warehouses).
 SQL> -- @06_data/history_data.sql				   (Tooba)
 SQL> 
 SQL> PROMPT ===== 4. Packages =====
@@ -994,7 +1131,204 @@ Package body created.
 
 SQL> SHOW ERRORS
 No errors.
-SQL> -- @04_packages/pkg_inventory.sql				   (Tahir)
+SQL> @04_packages/pkg_inventory.sql				(Tahir)
+SQL> -- =====================================================================
+SQL> -- 04_packages/pkg_inventory.sql		  OWNER: Ayesha Tahir
+SQL> -- Inventory operations: stock lookup, dispatch, transfer, low-stock check
+SQL> -- Error codes used: -20100 to -20199
+SQL> -- =====================================================================
+SQL> CREATE OR REPLACE PACKAGE pkg_inventory AS
+  2  
+  3    FUNCTION get_stock (
+  4  	 p_product_id	IN NUMBER,
+  5  	 p_warehouse_id IN NUMBER
+  6    ) RETURN NUMBER;
+  7  
+  8    PROCEDURE dispatch_stock (
+  9  	 p_product_id	 IN NUMBER,
+ 10  	 p_warehouse_id  IN NUMBER,
+ 11  	 p_quantity	 IN NUMBER,
+ 12  	 p_dispatched_by IN NUMBER,
+ 13  	 p_destination	 IN VARCHAR2
+ 14    );
+ 15  
+ 16    PROCEDURE transfer_stock (
+ 17  	 p_product_id	     IN NUMBER,
+ 18  	 p_from_warehouse_id IN NUMBER,
+ 19  	 p_to_warehouse_id   IN NUMBER,
+ 20  	 p_quantity	     IN NUMBER,
+ 21  	 p_transferred_by    IN NUMBER
+ 22    );
+ 23  
+ 24    PROCEDURE check_low_stock;
+ 25  
+ 26  END pkg_inventory;
+ 27  /
+
+Package created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE PACKAGE BODY pkg_inventory AS
+  2  
+  3    ------------------------------------------------------------------
+  4    FUNCTION get_stock (
+  5  	 p_product_id	IN NUMBER,
+  6  	 p_warehouse_id IN NUMBER
+  7    ) RETURN NUMBER IS
+  8  	 v_qty NUMBER;
+  9    BEGIN
+ 10  	 SELECT quantity INTO v_qty
+ 11  	 FROM	inventory
+ 12  	 WHERE	product_id = p_product_id AND warehouse_id = p_warehouse_id;
+ 13  	 RETURN v_qty;
+ 14    EXCEPTION
+ 15  	 WHEN NO_DATA_FOUND THEN
+ 16  	   RETURN 0;
+ 17    END get_stock;
+ 18  
+ 19    ------------------------------------------------------------------
+ 20    PROCEDURE dispatch_stock (
+ 21  	 p_product_id	 IN NUMBER,
+ 22  	 p_warehouse_id  IN NUMBER,
+ 23  	 p_quantity	 IN NUMBER,
+ 24  	 p_dispatched_by IN NUMBER,
+ 25  	 p_destination	 IN VARCHAR2
+ 26    ) IS
+ 27  	 v_avail       NUMBER;
+ 28  	 v_dispatch_id NUMBER;
+ 29    BEGIN
+ 30  	 IF p_quantity IS NULL OR p_quantity <= 0 THEN
+ 31  	   RAISE_APPLICATION_ERROR(-20100, 'Dispatch quantity must be greater than zero');
+ 32  	 END IF;
+ 33  
+ 34  	 v_avail := get_stock(p_product_id, p_warehouse_id);
+ 35  	 IF p_quantity > v_avail THEN
+ 36  	   RAISE_APPLICATION_ERROR(-20101,
+ 37  	     'Insufficient stock: requested ' || p_quantity || ', available ' || v_avail);
+ 38  	 END IF;
+ 39  
+ 40  	 -- 1. Deduct stock from INVENTORY
+ 41  	 UPDATE inventory
+ 42  	 SET	quantity = quantity - p_quantity,
+ 43  		last_updated = SYSDATE
+ 44  	 WHERE	product_id = p_product_id AND warehouse_id = p_warehouse_id;
+ 45  
+ 46  	 -- 2. Log into STOCK_DISPATCH
+ 47  	 v_dispatch_id := seq_dispatch.NEXTVAL;
+ 48  	 INSERT INTO stock_dispatch
+ 49  		(dispatch_id, product_id, warehouse_id, quantity, dispatched_by, dispatch_date, destination)
+ 50  	 VALUES (v_dispatch_id, p_product_id, p_warehouse_id, p_quantity, p_dispatched_by, SYSDATE, p_destination);
+ 51  
+ 52  	 -- 3. Log into STOCK_TRANSACTION
+ 53  	 INSERT INTO stock_transaction
+ 54  		(txn_id, product_id, warehouse_id, txn_type, quantity, txn_date, reference_id)
+ 55  	 VALUES (seq_stock_txn.NEXTVAL, p_product_id, p_warehouse_id, 'DISPATCH', p_quantity, SYSDATE, v_dispatch_id);
+ 56  
+ 57  	 COMMIT;
+ 58    EXCEPTION
+ 59  	 WHEN OTHERS THEN
+ 60  	   ROLLBACK;
+ 61  	   RAISE;
+ 62    END dispatch_stock;
+ 63  
+ 64    ------------------------------------------------------------------
+ 65    PROCEDURE transfer_stock (
+ 66  	 p_product_id	     IN NUMBER,
+ 67  	 p_from_warehouse_id IN NUMBER,
+ 68  	 p_to_warehouse_id   IN NUMBER,
+ 69  	 p_quantity	     IN NUMBER,
+ 70  	 p_transferred_by    IN NUMBER
+ 71    ) IS
+ 72  	 v_avail       NUMBER;
+ 73  	 v_transfer_id NUMBER;
+ 74    BEGIN
+ 75  	 SAVEPOINT before_transfer;
+ 76  
+ 77  	 IF p_quantity IS NULL OR p_quantity <= 0 THEN
+ 78  	   RAISE_APPLICATION_ERROR(-20100, 'Transfer quantity must be greater than zero');
+ 79  	 END IF;
+ 80  
+ 81  	 IF p_from_warehouse_id = p_to_warehouse_id THEN
+ 82  	   RAISE_APPLICATION_ERROR(-20102, 'Source and destination warehouses cannot be the same');
+ 83  	 END IF;
+ 84  
+ 85  	 v_avail := get_stock(p_product_id, p_from_warehouse_id);
+ 86  	 IF p_quantity > v_avail THEN
+ 87  	   RAISE_APPLICATION_ERROR(-20103,
+ 88  	     'Insufficient stock in source warehouse: requested ' || p_quantity || ', available ' || v_avail);
+ 89  	 END IF;
+ 90  
+ 91  	 -- 1. Deduct from source warehouse
+ 92  	 UPDATE inventory
+ 93  	 SET	quantity = quantity - p_quantity,
+ 94  		last_updated = SYSDATE
+ 95  	 WHERE	product_id = p_product_id AND warehouse_id = p_from_warehouse_id;
+ 96  
+ 97  	 -- 2. Add to destination warehouse (insert if not present yet)
+ 98  	 MERGE INTO inventory i
+ 99  	 USING (SELECT p_product_id AS product_id, p_to_warehouse_id AS warehouse_id FROM dual) s
+100  	 ON    (i.product_id = s.product_id AND i.warehouse_id = s.warehouse_id)
+101  	 WHEN MATCHED THEN
+102  	   UPDATE SET i.quantity = i.quantity + p_quantity, i.last_updated = SYSDATE
+103  	 WHEN NOT MATCHED THEN
+104  	   INSERT (product_id, warehouse_id, quantity, last_updated)
+105  	   VALUES (s.product_id, s.warehouse_id, p_quantity, SYSDATE);
+106  
+107  	 -- 3. Record in STOCK_TRANSFER
+108  	 v_transfer_id := seq_transfer.NEXTVAL;
+109  	 INSERT INTO stock_transfer
+110  		(transfer_id, product_id, from_warehouse_id, to_warehouse_id, quantity, transferred_by, transfer_date)
+111  	 VALUES (v_transfer_id, p_product_id, p_from_warehouse_id, p_to_warehouse_id, p_quantity, p_transferred_by, SYSDATE);
+112  
+113  	 -- 4. Log TRANSFER_OUT and TRANSFER_IN in STOCK_TRANSACTION
+114  	 INSERT INTO stock_transaction
+115  		(txn_id, product_id, warehouse_id, txn_type, quantity, txn_date, reference_id)
+116  	 VALUES (seq_stock_txn.NEXTVAL, p_product_id, p_from_warehouse_id, 'TRANSFER_OUT', p_quantity, SYSDATE, v_transfer_id);
+117  
+118  	 INSERT INTO stock_transaction
+119  		(txn_id, product_id, warehouse_id, txn_type, quantity, txn_date, reference_id)
+120  	 VALUES (seq_stock_txn.NEXTVAL, p_product_id, p_to_warehouse_id, 'TRANSFER_IN', p_quantity, SYSDATE, v_transfer_id);
+121  
+122  	 COMMIT;
+123    EXCEPTION
+124  	 WHEN OTHERS THEN
+125  	   ROLLBACK TO before_transfer;
+126  	   ROLLBACK;
+127  	   RAISE;
+128    END transfer_stock;
+129  
+130    ------------------------------------------------------------------
+131    PROCEDURE check_low_stock IS
+132  	 v_found BOOLEAN := FALSE;
+133    BEGIN
+134  	 DBMS_OUTPUT.PUT_LINE('=== LOW STOCK ALERT REPORT ===');
+135  	 FOR r IN (SELECT i.warehouse_id, w.warehouse_name, i.product_id, p.product_name,
+136  			  i.quantity, i.min_stock_level
+137  		   FROM   inventory i
+138  		   JOIN   product   p ON p.product_id	= i.product_id
+139  		   JOIN   warehouse w ON w.warehouse_id = i.warehouse_id
+140  		   WHERE  i.quantity < i.min_stock_level
+141  		   ORDER  BY i.warehouse_id, i.product_id)
+142  	 LOOP
+143  	   v_found := TRUE;
+144  	   DBMS_OUTPUT.PUT_LINE('Warehouse: ' || r.warehouse_name || ' | Product: ' || r.product_name ||
+145  				' | Current: ' || r.quantity || ' | Min Level: ' || r.min_stock_level);
+146  	 END LOOP;
+147  
+148  	 IF NOT v_found THEN
+149  	   DBMS_OUTPUT.PUT_LINE('All products are above minimum stock levels.');
+150  	 END IF;
+151    END check_low_stock;
+152  
+153  END pkg_inventory;
+154  /
+
+Package body created.
+
+SQL> SHOW ERRORS
+No errors.
 SQL> -- @04_packages/pkg_reports.sql				   (Tooba)
 SQL> 
 SQL> PROMPT ===== 5. Triggers =====
@@ -1143,7 +1477,123 @@ Trigger created.
 
 SQL> SHOW ERRORS
 No errors.
-SQL> -- @05_triggers/tahir_triggers.sql 			   (Tahir)
+SQL> @05_triggers/tahir_triggers.sql				(Tahir)
+SQL> -- =====================================================================
+SQL> -- 05_triggers/tahir_triggers.sql		  OWNER: Ayesha Tahir
+SQL> -- 1) Block negative stock on INVENTORY
+SQL> -- 2) Low-stock warning trigger on INVENTORY (uses :NEW only -> no ORA-04091)
+SQL> -- 3) Audit triggers on PRODUCT and INVENTORY logging into AUDIT_LOG
+SQL> -- =====================================================================
+SQL> 
+SQL> -- 1. Block negative stock
+SQL> CREATE OR REPLACE TRIGGER trg_inv_block_negative
+  2  BEFORE INSERT OR UPDATE OF quantity ON inventory
+  3  FOR EACH ROW
+  4  BEGIN
+  5    IF :NEW.quantity < 0 THEN
+  6  	 RAISE_APPLICATION_ERROR(-20104,
+  7  	   'Stock cannot be negative for Product ' || :NEW.product_id || ' in Warehouse ' || :NEW.warehouse_id);
+  8    END IF;
+  9  END;
+ 10  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> -- 2. Low-stock warning trigger
+SQL> CREATE OR REPLACE TRIGGER trg_inv_low_stock
+  2  AFTER INSERT OR UPDATE OF quantity ON inventory
+  3  FOR EACH ROW
+  4  BEGIN
+  5    IF :NEW.quantity < :NEW.min_stock_level THEN
+  6  	 DBMS_OUTPUT.PUT_LINE('WARNING [Low Stock]: Product ' || :NEW.product_id ||
+  7  			      ' in Warehouse ' || :NEW.warehouse_id ||
+  8  			      ' dropped to ' || :NEW.quantity ||
+  9  			      ' (Min: ' || :NEW.min_stock_level || ')');
+ 10    END IF;
+ 11  END;
+ 12  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> -- 3. Audit trigger on PRODUCT
+SQL> CREATE OR REPLACE TRIGGER trg_audit_product
+  2  AFTER INSERT OR UPDATE OR DELETE ON product
+  3  FOR EACH ROW
+  4  DECLARE
+  5    v_op  VARCHAR2(10);
+  6    v_id  VARCHAR2(100);
+  7    v_old VARCHAR2(400);
+  8    v_new VARCHAR2(400);
+  9  BEGIN
+ 10    IF INSERTING THEN
+ 11  	 v_op  := 'INSERT';
+ 12  	 v_id  := TO_CHAR(:NEW.product_id);
+ 13  	 v_old := NULL;
+ 14  	 v_new := 'Name=' || :NEW.product_name || ', Price=' || :NEW.unit_price;
+ 15    ELSIF UPDATING THEN
+ 16  	 v_op  := 'UPDATE';
+ 17  	 v_id  := TO_CHAR(:NEW.product_id);
+ 18  	 v_old := 'Name=' || :OLD.product_name || ', Price=' || :OLD.unit_price;
+ 19  	 v_new := 'Name=' || :NEW.product_name || ', Price=' || :NEW.unit_price;
+ 20    ELSIF DELETING THEN
+ 21  	 v_op  := 'DELETE';
+ 22  	 v_id  := TO_CHAR(:OLD.product_id);
+ 23  	 v_old := 'Name=' || :OLD.product_name || ', Price=' || :OLD.unit_price;
+ 24  	 v_new := NULL;
+ 25    END IF;
+ 26  
+ 27    INSERT INTO audit_log (audit_id, table_name, operation, record_id, old_value, new_value, changed_by, change_date)
+ 28    VALUES (seq_audit.NEXTVAL, 'PRODUCT', v_op, v_id, v_old, v_new, USER, SYSDATE);
+ 29  END;
+ 30  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> -- 4. Audit trigger on INVENTORY
+SQL> CREATE OR REPLACE TRIGGER trg_audit_inventory
+  2  AFTER INSERT OR UPDATE OR DELETE ON inventory
+  3  FOR EACH ROW
+  4  DECLARE
+  5    v_op  VARCHAR2(10);
+  6    v_id  VARCHAR2(100);
+  7    v_old VARCHAR2(400);
+  8    v_new VARCHAR2(400);
+  9  BEGIN
+ 10    IF INSERTING THEN
+ 11  	 v_op  := 'INSERT';
+ 12  	 v_id  := 'P' || :NEW.product_id || '-W' || :NEW.warehouse_id;
+ 13  	 v_old := NULL;
+ 14  	 v_new := 'Qty=' || :NEW.quantity;
+ 15    ELSIF UPDATING THEN
+ 16  	 v_op  := 'UPDATE';
+ 17  	 v_id  := 'P' || :NEW.product_id || '-W' || :NEW.warehouse_id;
+ 18  	 v_old := 'Qty=' || :OLD.quantity;
+ 19  	 v_new := 'Qty=' || :NEW.quantity;
+ 20    ELSIF DELETING THEN
+ 21  	 v_op  := 'DELETE';
+ 22  	 v_id  := 'P' || :OLD.product_id || '-W' || :OLD.warehouse_id;
+ 23  	 v_old := 'Qty=' || :OLD.quantity;
+ 24  	 v_new := NULL;
+ 25    END IF;
+ 26  
+ 27    INSERT INTO audit_log (audit_id, table_name, operation, record_id, old_value, new_value, changed_by, change_date)
+ 28    VALUES (seq_audit.NEXTVAL, 'INVENTORY', v_op, v_id, v_old, v_new, USER, SYSDATE);
+ 29  END;
+ 30  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
 SQL> 
 SQL> PROMPT ===== 6. Views =====
 ===== 6. Views =====
