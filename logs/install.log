@@ -1,0 +1,1194 @@
+SQL> 
+SQL> PROMPT ===== 1. Master data tables (Ismail) =====
+===== 1. Master data tables (Ismail) =====
+SQL> @01_master_data/create_tables.sql
+SQL> -- =====================================================================
+SQL> -- 01_master_data/create_tables.sql	OWNER: Ayesha Ismail
+SQL> -- Master data + procurement tables and sequences.
+SQL> -- Tables:  CATEGORY, PRODUCT, SUPPLIER, WAREHOUSE, EMPLOYEE,
+SQL> -- 	 PURCHASE_ORDER, PURCHASE_DETAILS
+SQL> -- =====================================================================
+SQL> 
+SQL> -- ---------------------------------------------------------------------
+SQL> -- SEQUENCES (start values are set above the sample-data ID ranges)
+SQL> -- ---------------------------------------------------------------------
+SQL> CREATE SEQUENCE seq_category   START WITH 9    INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE seq_product    START WITH 131  INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE seq_supplier   START WITH 207  INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE seq_warehouse  START WITH 4    INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE seq_employee   START WITH 1011 INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE seq_po	    START WITH 5006 INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> 
+SQL> -- ---------------------------------------------------------------------
+SQL> -- CATEGORY
+SQL> -- ---------------------------------------------------------------------
+SQL> CREATE TABLE category (
+  2    category_id    NUMBER(6)     CONSTRAINT pk_category PRIMARY KEY,
+  3    category_name  VARCHAR2(50)  CONSTRAINT nn_category_name NOT NULL
+  4  				    CONSTRAINT uq_category_name UNIQUE
+  5  );
+
+Table created.
+
+SQL> 
+SQL> -- ---------------------------------------------------------------------
+SQL> -- PRODUCT
+SQL> -- ---------------------------------------------------------------------
+SQL> CREATE TABLE product (
+  2    product_id	NUMBER(8)      CONSTRAINT pk_product PRIMARY KEY,
+  3    product_name	VARCHAR2(100)  CONSTRAINT nn_product_name NOT NULL,
+  4    category_id	NUMBER(6)      CONSTRAINT nn_product_category NOT NULL,
+  5    unit_price	NUMBER(10,2)   CONSTRAINT nn_product_price NOT NULL,
+  6    description	VARCHAR2(255),
+  7    min_stock_level	NUMBER(6)      DEFAULT 10 CONSTRAINT nn_product_minstock NOT NULL,
+  8    CONSTRAINT fk_product_category FOREIGN KEY (category_id)
+  9  	   REFERENCES category (category_id),
+ 10    CONSTRAINT ck_product_price    CHECK (unit_price > 0),
+ 11    CONSTRAINT ck_product_minstock CHECK (min_stock_level >= 0)
+ 12  );
+
+Table created.
+
+SQL> 
+SQL> -- ---------------------------------------------------------------------
+SQL> -- SUPPLIER
+SQL> -- ---------------------------------------------------------------------
+SQL> CREATE TABLE supplier (
+  2    supplier_id    NUMBER(6)      CONSTRAINT pk_supplier PRIMARY KEY,
+  3    supplier_name  VARCHAR2(100)  CONSTRAINT nn_supplier_name NOT NULL,
+  4    contact_no     VARCHAR2(20),
+  5    email	      VARCHAR2(100)  CONSTRAINT uq_supplier_email UNIQUE,
+  6    address	      VARCHAR2(200)
+  7  );
+
+Table created.
+
+SQL> 
+SQL> -- ---------------------------------------------------------------------
+SQL> -- WAREHOUSE
+SQL> -- ---------------------------------------------------------------------
+SQL> CREATE TABLE warehouse (
+  2    warehouse_id    NUMBER(4)      CONSTRAINT pk_warehouse PRIMARY KEY,
+  3    warehouse_name  VARCHAR2(100)  CONSTRAINT nn_warehouse_name NOT NULL
+  4  				      CONSTRAINT uq_warehouse_name UNIQUE,
+  5    address	       VARCHAR2(200),
+  6    city	       VARCHAR2(50)   CONSTRAINT nn_warehouse_city NOT NULL
+  7  );
+
+Table created.
+
+SQL> 
+SQL> -- ---------------------------------------------------------------------
+SQL> -- EMPLOYEE
+SQL> -- ---------------------------------------------------------------------
+SQL> CREATE TABLE employee (
+  2    employee_id   NUMBER(6)	    CONSTRAINT pk_employee PRIMARY KEY,
+  3    emp_name      VARCHAR2(100)  CONSTRAINT nn_emp_name NOT NULL,
+  4    role	     VARCHAR2(30)   CONSTRAINT nn_emp_role NOT NULL,
+  5    warehouse_id  NUMBER(4)	    CONSTRAINT nn_emp_warehouse NOT NULL,
+  6    email	     VARCHAR2(100)  CONSTRAINT uq_emp_email UNIQUE,
+  7    hire_date     DATE	    DEFAULT SYSDATE,
+  8    CONSTRAINT fk_emp_warehouse FOREIGN KEY (warehouse_id)
+  9  	   REFERENCES warehouse (warehouse_id),
+ 10    CONSTRAINT ck_emp_role CHECK (role IN ('ADMIN','INVENTORY_MANAGER','WAREHOUSE_STAFF'))
+ 11  );
+
+Table created.
+
+SQL> 
+SQL> -- ---------------------------------------------------------------------
+SQL> -- PURCHASE_ORDER
+SQL> -- status values: PENDING, PARTIAL, RECEIVED, CANCELLED
+SQL> -- ---------------------------------------------------------------------
+SQL> CREATE TABLE purchase_order (
+  2    po_id	     NUMBER(8)	   CONSTRAINT pk_purchase_order PRIMARY KEY,
+  3    supplier_id   NUMBER(6)	   CONSTRAINT nn_po_supplier  NOT NULL,
+  4    warehouse_id  NUMBER(4)	   CONSTRAINT nn_po_warehouse NOT NULL,
+  5    employee_id   NUMBER(6)	   CONSTRAINT nn_po_employee  NOT NULL,
+  6    order_date    DATE	   DEFAULT SYSDATE CONSTRAINT nn_po_date NOT NULL,
+  7    status	     VARCHAR2(20)  DEFAULT 'PENDING' CONSTRAINT nn_po_status NOT NULL,
+  8    CONSTRAINT fk_po_supplier  FOREIGN KEY (supplier_id)  REFERENCES supplier  (supplier_id),
+  9    CONSTRAINT fk_po_warehouse FOREIGN KEY (warehouse_id) REFERENCES warehouse (warehouse_id),
+ 10    CONSTRAINT fk_po_employee  FOREIGN KEY (employee_id)  REFERENCES employee  (employee_id),
+ 11    CONSTRAINT ck_po_status CHECK (status IN ('PENDING','PARTIAL','RECEIVED','CANCELLED'))
+ 12  );
+
+Table created.
+
+SQL> 
+SQL> -- ---------------------------------------------------------------------
+SQL> -- PURCHASE_DETAILS  (one row per product on a purchase order)
+SQL> -- ---------------------------------------------------------------------
+SQL> CREATE TABLE purchase_details (
+  2    po_id	     NUMBER(8)	   CONSTRAINT nn_pd_po	    NOT NULL,
+  3    product_id    NUMBER(8)	   CONSTRAINT nn_pd_product NOT NULL,
+  4    quantity      NUMBER(8)	   CONSTRAINT nn_pd_qty     NOT NULL,
+  5    unit_cost     NUMBER(10,2)  CONSTRAINT nn_pd_cost    NOT NULL,
+  6    received_qty  NUMBER(8)	   DEFAULT 0 CONSTRAINT nn_pd_received NOT NULL,
+  7    CONSTRAINT pk_purchase_details PRIMARY KEY (po_id, product_id),
+  8    CONSTRAINT fk_pd_po	FOREIGN KEY (po_id)	 REFERENCES purchase_order (po_id),
+  9    CONSTRAINT fk_pd_product FOREIGN KEY (product_id) REFERENCES product (product_id),
+ 10    CONSTRAINT ck_pd_qty	 CHECK (quantity > 0),
+ 11    CONSTRAINT ck_pd_cost	 CHECK (unit_cost > 0),
+ 12    CONSTRAINT ck_pd_received CHECK (received_qty >= 0 AND received_qty <= quantity)
+ 13  );
+
+Table created.
+
+SQL> 
+SQL> -- ---------------------------------------------------------------------
+SQL> -- INDEXES on foreign keys (faster joins and reports)
+SQL> -- ---------------------------------------------------------------------
+SQL> CREATE INDEX idx_product_category ON product (category_id);
+
+Index created.
+
+SQL> CREATE INDEX idx_emp_warehouse    ON employee (warehouse_id);
+
+Index created.
+
+SQL> CREATE INDEX idx_po_supplier      ON purchase_order (supplier_id);
+
+Index created.
+
+SQL> CREATE INDEX idx_po_warehouse     ON purchase_order (warehouse_id);
+
+Index created.
+
+SQL> CREATE INDEX idx_po_employee      ON purchase_order (employee_id);
+
+Index created.
+
+SQL> CREATE INDEX idx_pd_product       ON purchase_details (product_id);
+
+Index created.
+
+SQL> 
+SQL> PROMPT Master data tables created.
+Master data tables created.
+SQL> 
+SQL> PROMPT ===== 2. Inventory + stock transaction tables =====
+===== 2. Inventory + stock transaction tables =====
+SQL> -- TEMPORARY stand-ins so PKG_PROCUREMENT compiles. Replace each line with the real script when it exists:
+SQL> @02_inventory_ops/create_tables.sql
+SQL> -- =====================================================================
+SQL> -- 02_inventory_ops/create_tables.sql	OWNER: Ayesha Tahir
+SQL> -- Creates INVENTORY, STOCK_DISPATCH, STOCK_TRANSFER, AUDIT_LOG & sequences
+SQL> -- =====================================================================
+SQL> 
+SQL> -- 1. INVENTORY (Composite PK: product_id, warehouse_id)
+SQL> CREATE TABLE inventory (
+  2    product_id	NUMBER(8)   NOT NULL,
+  3    warehouse_id	NUMBER(4)   NOT NULL,
+  4    quantity 	NUMBER(10)  DEFAULT 0 NOT NULL,
+  5    min_stock_level	NUMBER(10)  DEFAULT 10 NOT NULL,
+  6    last_updated	DATE	    DEFAULT SYSDATE,
+  7    CONSTRAINT pk_inventory	     PRIMARY KEY (product_id, warehouse_id),
+  8    CONSTRAINT fk_inv_product     FOREIGN KEY (product_id)	REFERENCES product (product_id),
+  9    CONSTRAINT fk_inv_warehouse   FOREIGN KEY (warehouse_id) REFERENCES warehouse (warehouse_id),
+ 10    CONSTRAINT ck_inv_qty	     CHECK (quantity >= 0),
+ 11    CONSTRAINT ck_inv_min_stock   CHECK (min_stock_level >= 0)
+ 12  );
+
+Table created.
+
+SQL> 
+SQL> -- 2. STOCK_DISPATCH
+SQL> CREATE TABLE stock_dispatch (
+  2    dispatch_id	NUMBER(10)    NOT NULL,
+  3    product_id	NUMBER(8)     NOT NULL,
+  4    warehouse_id	NUMBER(4)     NOT NULL,
+  5    quantity 	NUMBER(10)    NOT NULL,
+  6    dispatched_by	NUMBER(8)     NOT NULL,
+  7    dispatch_date	DATE	      DEFAULT SYSDATE NOT NULL,
+  8    destination	VARCHAR2(100) NOT NULL,
+  9    CONSTRAINT pk_stock_dispatch  PRIMARY KEY (dispatch_id),
+ 10    CONSTRAINT fk_disp_product    FOREIGN KEY (product_id)	 REFERENCES product (product_id),
+ 11    CONSTRAINT fk_disp_warehouse  FOREIGN KEY (warehouse_id)  REFERENCES warehouse (warehouse_id),
+ 12    CONSTRAINT fk_disp_employee   FOREIGN KEY (dispatched_by) REFERENCES employee (employee_id),
+ 13    CONSTRAINT ck_disp_qty	     CHECK (quantity > 0)
+ 14  );
+
+Table created.
+
+SQL> 
+SQL> -- 3. STOCK_TRANSFER
+SQL> CREATE TABLE stock_transfer (
+  2    transfer_id	  NUMBER(10) NOT NULL,
+  3    product_id	  NUMBER(8)  NOT NULL,
+  4    from_warehouse_id  NUMBER(4)  NOT NULL,
+  5    to_warehouse_id	  NUMBER(4)  NOT NULL,
+  6    quantity 	  NUMBER(10) NOT NULL,
+  7    transferred_by	  NUMBER(8)  NOT NULL,
+  8    transfer_date	  DATE	     DEFAULT SYSDATE NOT NULL,
+  9    CONSTRAINT pk_stock_transfer  PRIMARY KEY (transfer_id),
+ 10    CONSTRAINT fk_trf_product     FOREIGN KEY (product_id)	     REFERENCES product (product_id),
+ 11    CONSTRAINT fk_trf_from_wh     FOREIGN KEY (from_warehouse_id) REFERENCES warehouse (warehouse_id),
+ 12    CONSTRAINT fk_trf_to_wh	     FOREIGN KEY (to_warehouse_id)   REFERENCES warehouse (warehouse_id),
+ 13    CONSTRAINT fk_trf_employee    FOREIGN KEY (transferred_by)    REFERENCES employee (employee_id),
+ 14    CONSTRAINT ck_trf_qty	     CHECK (quantity > 0),
+ 15    CONSTRAINT ck_trf_diff_wh     CHECK (from_warehouse_id <> to_warehouse_id)
+ 16  );
+
+Table created.
+
+SQL> 
+SQL> -- 4. AUDIT_LOG
+SQL> CREATE TABLE audit_log (
+  2    audit_id      NUMBER(12)     NOT NULL,
+  3    table_name    VARCHAR2(50)   NOT NULL,
+  4    operation     VARCHAR2(10)   NOT NULL,
+  5    record_id     VARCHAR2(100)  NOT NULL,
+  6    old_value     VARCHAR2(400),
+  7    new_value     VARCHAR2(400),
+  8    changed_by    VARCHAR2(100)  DEFAULT USER NOT NULL,
+  9    change_date   DATE	    DEFAULT SYSDATE NOT NULL,
+ 10    CONSTRAINT pk_audit_log	     PRIMARY KEY (audit_id),
+ 11    CONSTRAINT ck_audit_op	     CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE'))
+ 12  );
+
+Table created.
+
+SQL> 
+SQL> -- Sequences
+SQL> CREATE SEQUENCE seq_dispatch START WITH 1 INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE seq_transfer START WITH 1 INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> CREATE SEQUENCE seq_audit	  START WITH 1 INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> 
+SQL> PROMPT Tahir tables and sequences created: INVENTORY, STOCK_DISPATCH, STOCK_TRANSFER, AUDIT_LOG.
+Tahir tables and sequences created: INVENTORY, STOCK_DISPATCH, STOCK_TRANSFER, AUDIT_LOG.
+SQL> -- TAHIR: replace the line above with  @02_inventory_ops/create_tables.sql
+SQL> @dev_stubs/stub_stock_transaction.sql
+SQL> -- =====================================================================
+SQL> -- dev_stubs/stub_stock_transaction.sql	    TEMPORARY STAND-IN
+SQL> -- Placeholder for Tooba's STOCK_TRANSACTION table and its sequence
+SQL> -- SEQ_STOCK_TXN (agreed contract), so PKG_PROCUREMENT compiles and can be tested.
+SQL> -- TOOBA: when 03_reporting_admin/create_stock_transaction.sql is ready (it must
+SQL> -- create a sequence named SEQ_STOCK_TXN), delete this file and replace its line
+SQL> -- in install.sql with your real script.
+SQL> -- =====================================================================
+SQL> CREATE SEQUENCE seq_stock_txn START WITH 1 INCREMENT BY 1 NOCACHE;
+
+Sequence created.
+
+SQL> 
+SQL> CREATE TABLE stock_transaction (
+  2    txn_id	     NUMBER(12)   CONSTRAINT pk_stock_txn PRIMARY KEY,
+  3    product_id    NUMBER(8)	  NOT NULL,
+  4    warehouse_id  NUMBER(4)	  NOT NULL,
+  5    txn_type      VARCHAR2(20) NOT NULL,
+  6    quantity      NUMBER(10)   NOT NULL,
+  7    txn_date      DATE	  DEFAULT SYSDATE NOT NULL,
+  8    reference_id  NUMBER(10),
+  9    CONSTRAINT fk_txn_product   FOREIGN KEY (product_id)   REFERENCES product (product_id),
+ 10    CONSTRAINT fk_txn_warehouse FOREIGN KEY (warehouse_id) REFERENCES warehouse (warehouse_id),
+ 11    CONSTRAINT ck_txn_type	   CHECK (txn_type IN ('RECEIPT','DISPATCH','TRANSFER_IN','TRANSFER_OUT'))
+ 12  );
+
+Table created.
+
+SQL> 
+SQL> PROMPT Temporary stub table created: STOCK_TRANSACTION (+ SEQ_STOCK_TXN).
+Temporary stub table created: STOCK_TRANSACTION (+ SEQ_STOCK_TXN).
+SQL> -- TOOBA: replace the line above with  @03_reporting_admin/create_stock_transaction.sql   (must create SEQ_STOCK_TXN)
+SQL> 
+SQL> PROMPT ===== 3. Sample data =====
+===== 3. Sample data =====
+SQL> @06_data/master_data.sql
+SQL> -- =====================================================================
+SQL> -- 06_data/master_data.sql 		OWNER: Ayesha Ismail
+SQL> -- Sample (fictional) data for the master and procurement tables.
+SQL> -- ID ranges (agreed contract):
+SQL> --   categories 1-8 | products 101-130 | suppliers 201-206
+SQL> --   warehouses 1-3 | employees 1001-1010 | purchase orders 5001-5005
+SQL> -- =====================================================================
+SQL> 
+SQL> -- CATEGORY
+SQL> INSERT INTO category VALUES (1, 'Electronics');
+
+1 row created.
+
+SQL> INSERT INTO category VALUES (2, 'Groceries');
+
+1 row created.
+
+SQL> INSERT INTO category VALUES (3, 'Clothing');
+
+1 row created.
+
+SQL> INSERT INTO category VALUES (4, 'Furniture');
+
+1 row created.
+
+SQL> INSERT INTO category VALUES (5, 'Stationery');
+
+1 row created.
+
+SQL> INSERT INTO category VALUES (6, 'Hardware');
+
+1 row created.
+
+SQL> INSERT INTO category VALUES (7, 'Medical Supplies');
+
+1 row created.
+
+SQL> INSERT INTO category VALUES (8, 'Beverages');
+
+1 row created.
+
+SQL> 
+SQL> -- WAREHOUSE
+SQL> INSERT INTO warehouse VALUES (1, 'Karachi Central Warehouse',  'Plot 12, SITE Industrial Area', 'Karachi');
+
+1 row created.
+
+SQL> INSERT INTO warehouse VALUES (2, 'Lahore Distribution Center', 'Sundar Industrial Estate',      'Lahore');
+
+1 row created.
+
+SQL> INSERT INTO warehouse VALUES (3, 'Islamabad Regional Depot',   'I-9 Industrial Area',	     'Islamabad');
+
+1 row created.
+
+SQL> 
+SQL> -- SUPPLIER
+SQL> INSERT INTO supplier VALUES (201, 'Karachi Electronics Traders',  '021-3555-0101', 'sales@ket.example.com',	'Saddar, Karachi');
+
+1 row created.
+
+SQL> INSERT INTO supplier VALUES (202, 'Al-Madina Food Suppliers',     '042-3555-0102', 'orders@almadina.example.com',	'Badami Bagh, Lahore');
+
+1 row created.
+
+SQL> INSERT INTO supplier VALUES (203, 'Fashion Hub Textiles',	       '041-3555-0103', 'info@fashionhub.example.com',	'Susan Road, Faisalabad');
+
+1 row created.
+
+SQL> INSERT INTO supplier VALUES (204, 'Urban Furniture Works',        '042-3555-0104', 'sales@urbanfw.example.com',	'Multan Road, Lahore');
+
+1 row created.
+
+SQL> INSERT INTO supplier VALUES (205, 'Paper Plus Stationers',        '051-3555-0105', 'orders@paperplus.example.com', 'Blue Area, Islamabad');
+
+1 row created.
+
+SQL> INSERT INTO supplier VALUES (206, 'National Hardware and Medical','021-3555-0106', 'care@nhm.example.com', 	'Korangi, Karachi');
+
+1 row created.
+
+SQL> 
+SQL> -- EMPLOYEE  (role: ADMIN / INVENTORY_MANAGER / WAREHOUSE_STAFF)
+SQL> INSERT INTO employee VALUES (1001, 'Ahmed Raza',	   'ADMIN',		1, 'ahmed.raza@smartwms.example.com',	DATE '2022-03-01');
+
+1 row created.
+
+SQL> INSERT INTO employee VALUES (1002, 'Sana Malik',	   'INVENTORY_MANAGER', 1, 'sana.malik@smartwms.example.com',	DATE '2022-06-15');
+
+1 row created.
+
+SQL> INSERT INTO employee VALUES (1003, 'Bilal Khan',	   'WAREHOUSE_STAFF',	1, 'bilal.khan@smartwms.example.com',	DATE '2023-01-10');
+
+1 row created.
+
+SQL> INSERT INTO employee VALUES (1004, 'Hira Siddiqui',   'WAREHOUSE_STAFF',	1, 'hira.siddiqui@smartwms.example.com',DATE '2023-04-20');
+
+1 row created.
+
+SQL> INSERT INTO employee VALUES (1005, 'Usman Ghani',	   'INVENTORY_MANAGER', 2, 'usman.ghani@smartwms.example.com',	DATE '2022-08-05');
+
+1 row created.
+
+SQL> INSERT INTO employee VALUES (1006, 'Maryam Aslam',    'INVENTORY_MANAGER', 2, 'maryam.aslam@smartwms.example.com', DATE '2023-02-14');
+
+1 row created.
+
+SQL> INSERT INTO employee VALUES (1007, 'Faisal Mehmood',  'WAREHOUSE_STAFF',	2, 'faisal.mehmood@smartwms.example.com',DATE '2023-09-01');
+
+1 row created.
+
+SQL> INSERT INTO employee VALUES (1008, 'Zainab Tariq',    'INVENTORY_MANAGER', 3, 'zainab.tariq@smartwms.example.com', DATE '2022-11-11');
+
+1 row created.
+
+SQL> INSERT INTO employee VALUES (1009, 'Hassan Javed',    'WAREHOUSE_STAFF',	3, 'hassan.javed@smartwms.example.com', DATE '2024-01-08');
+
+1 row created.
+
+SQL> INSERT INTO employee VALUES (1010, 'Noor Fatima',	   'ADMIN',		3, 'noor.fatima@smartwms.example.com',	DATE '2022-05-30');
+
+1 row created.
+
+SQL> 
+SQL> -- PRODUCT (id, name, category, unit_price, description, min_stock_level)
+SQL> INSERT INTO product VALUES (101, 'LED Monitor 24 inch',	    1, 38000, 'Full HD LED monitor',		     10);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (102, 'Wireless Mouse', 	    1,	1800, '2.4GHz optical wireless mouse',	     30);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (103, 'Mechanical Keyboard',	    1,	7500, 'Backlit mechanical keyboard',	     15);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (104, 'USB-C Charger 65W',	    1,	3200, 'Fast charger for laptops and phones', 25);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (105, 'Basmati Rice 5kg',	    2,	1650, 'Premium long grain rice',	     50);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (106, 'Cooking Oil 5L', 	    2,	3100, 'Refined cooking oil',		     40);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (107, 'Sugar 1kg',		    2,	 170, 'Refined white sugar',		    100);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (108, 'Tea Pack 950g',		    2,	1450, 'Black tea leaves',		     40);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (109, 'Cotton T-Shirt', 	    3,	1200, '100% cotton, assorted sizes',	     50);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (110, 'Denim Jeans',		    3,	3500, 'Regular fit denim',		     30);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (111, 'Winter Jacket',		    3,	6500, 'Insulated winter jacket',	     15);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (112, 'Work Gloves',		    3,	 450, 'Heavy duty work gloves', 	     40);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (113, 'Office Chair',		    4, 14500, 'Ergonomic office chair', 	     10);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (114, 'Study Desk',		    4, 18000, 'Wooden study desk',		     8);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (115, 'Steel Shelf Unit',	    4,	9500, '5-tier steel shelving unit',	     10);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (116, 'A4 Paper Ream',		    5,	1250, '500 sheets, 80gsm',		     60);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (117, 'Ballpoint Pens Box',	    5,	 600, 'Box of 50 blue pens',		     40);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (118, 'Heavy Duty Stapler',	    5,	 850, 'Metal office stapler',		     20);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (119, 'File Folders Pack',	    5,	 700, 'Pack of 20 file folders',	     30);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (120, 'Cordless Drill', 	    6, 12500, '18V cordless drill with battery',     10);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (121, 'Hammer', 		    6,	 950, 'Steel claw hammer',		     20);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (122, 'Screwdriver Set',	    6,	1800, '24-piece screwdriver set',	     20);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (123, 'Safety Helmet',		    6,	1100, 'Industrial safety helmet',	     25);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (124, 'Surgical Masks Box',	    7,	 500, 'Box of 50 disposable masks',	     60);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (125, 'Hand Sanitizer 500ml',	    7,	 450, 'Alcohol based sanitizer',	     50);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (126, 'First Aid Kit',		    7,	2800, 'Wall mount first aid kit',	     15);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (127, 'Digital Thermometer',	    7,	1500, 'Infrared digital thermometer',	     20);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (128, 'Mineral Water 1.5L Pack',    8,	 900, 'Pack of 6 bottles',		     80);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (129, 'Orange Juice 1L Pack',	    8,	1400, 'Pack of 6 cartons',		     40);
+
+1 row created.
+
+SQL> INSERT INTO product VALUES (130, 'Cola 345ml Pack',	    8,	1100, 'Pack of 12 cans',		     60);
+
+1 row created.
+
+SQL> 
+SQL> -- PURCHASE_ORDER (all PENDING so receive_stock can be demonstrated)
+SQL> INSERT INTO purchase_order VALUES (5001, 201, 1, 1002, DATE '2026-11-02', 'PENDING');
+
+1 row created.
+
+SQL> INSERT INTO purchase_order VALUES (5002, 202, 2, 1005, DATE '2026-11-05', 'PENDING');
+
+1 row created.
+
+SQL> INSERT INTO purchase_order VALUES (5003, 203, 1, 1003, DATE '2026-11-09', 'PENDING');
+
+1 row created.
+
+SQL> INSERT INTO purchase_order VALUES (5004, 204, 3, 1008, DATE '2026-11-12', 'PENDING');
+
+1 row created.
+
+SQL> INSERT INTO purchase_order VALUES (5005, 205, 2, 1006, DATE '2026-11-15', 'PENDING');
+
+1 row created.
+
+SQL> 
+SQL> -- PURCHASE_DETAILS (po_id, product_id, quantity, unit_cost, received_qty)
+SQL> INSERT INTO purchase_details VALUES (5001, 101,  20, 34000, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5001, 102, 100,  1500, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5001, 103,  40,  6500, 0);
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO purchase_details VALUES (5002, 105, 200,  1500, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5002, 106, 150,  2800, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5002, 107, 300,   150, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5002, 108, 120,  1300, 0);
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO purchase_details VALUES (5003, 109, 150,   950, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5003, 110,  80,  3000, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5003, 111,  40,  5800, 0);
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO purchase_details VALUES (5004, 113,  30, 12500, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5004, 114,  20, 15500, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5004, 115,  25,  8200, 0);
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO purchase_details VALUES (5005, 116, 200,  1050, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5005, 117, 150,   480, 0);
+
+1 row created.
+
+SQL> INSERT INTO purchase_details VALUES (5005, 119, 100,   560, 0);
+
+1 row created.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> 
+SQL> PROMPT Master data loaded.
+Master data loaded.
+SQL> -- @06_data/inventory_data.sql				   (Tahir)
+SQL> -- @06_data/history_data.sql				   (Tooba)
+SQL> 
+SQL> PROMPT ===== 4. Packages =====
+===== 4. Packages =====
+SQL> @04_packages/pkg_procurement.sql
+SQL> -- =====================================================================
+SQL> -- 04_packages/pkg_procurement.sql 	OWNER: Ayesha Ismail
+SQL> -- Purchase order management and stock receiving.
+SQL> -- Error codes used by this package: -20001 to -20099
+SQL> --   -20001 PO not found		   -20002 supplier/warehouse/employee/product not found
+SQL> --   -20003 item is not on this PO    -20004 PO already RECEIVED or CANCELLED
+SQL> --   -20005 item already on this PO   -20006 receiving more than ordered
+SQL> --   -20007 quantity must be > 0	   -20008 only PENDING orders can be cancelled
+SQL> --   -20010 (trigger) item added to a closed PO
+SQL> -- Commit rule: every procedure COMMITs on success and ROLLBACKs on failure.
+SQL> -- =====================================================================
+SQL> CREATE OR REPLACE PACKAGE pkg_procurement AS
+  2  
+  3    -- Create an empty PENDING purchase order; returns the new PO id.
+  4    PROCEDURE create_po (
+  5  	 p_supplier_id	IN  NUMBER,
+  6  	 p_warehouse_id IN  NUMBER,
+  7  	 p_employee_id	IN  NUMBER,
+  8  	 p_po_id	OUT NUMBER
+  9    );
+ 10  
+ 11    -- Add a product line to a PO. Unit cost defaults to the product's price.
+ 12    PROCEDURE add_po_item (
+ 13  	 p_po_id      IN NUMBER,
+ 14  	 p_product_id IN NUMBER,
+ 15  	 p_quantity   IN NUMBER,
+ 16  	 p_unit_cost  IN NUMBER DEFAULT NULL
+ 17    );
+ 18  
+ 19    FUNCTION get_po_total  (p_po_id IN NUMBER) RETURN NUMBER;
+ 20    FUNCTION get_po_status (p_po_id IN NUMBER) RETURN VARCHAR2;
+ 21  
+ 22    -- Record goods arriving for one PO line: updates the PO line, INVENTORY
+ 23    -- of the PO's warehouse, and logs a RECEIPT in STOCK_TRANSACTION.
+ 24    PROCEDURE receive_stock (
+ 25  	 p_po_id      IN NUMBER,
+ 26  	 p_product_id IN NUMBER,
+ 27  	 p_qty	      IN NUMBER
+ 28    );
+ 29  
+ 30    -- Receive everything still outstanding on a PO.
+ 31    PROCEDURE receive_full_po (p_po_id IN NUMBER);
+ 32  
+ 33    -- Cancel a PO (only if nothing has been received yet).
+ 34    PROCEDURE cancel_po (p_po_id IN NUMBER);
+ 35  
+ 36    -- Print a PO summary using DBMS_OUTPUT (SET SERVEROUTPUT ON).
+ 37    PROCEDURE print_po (p_po_id IN NUMBER);
+ 38  
+ 39  END pkg_procurement;
+ 40  /
+
+Package created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE PACKAGE BODY pkg_procurement AS
+  2  
+  3    ------------------------------------------------------------------
+  4    -- private helper: status of a PO, or error if it does not exist
+  5    ------------------------------------------------------------------
+  6    FUNCTION po_status (p_po_id IN NUMBER) RETURN VARCHAR2 IS
+  7  	 v_status purchase_order.status%TYPE;
+  8    BEGIN
+  9  	 SELECT status INTO v_status FROM purchase_order WHERE po_id = p_po_id;
+ 10  	 RETURN v_status;
+ 11    EXCEPTION
+ 12  	 WHEN NO_DATA_FOUND THEN
+ 13  	   RAISE_APPLICATION_ERROR(-20001, 'Purchase order ' || p_po_id || ' not found');
+ 14    END po_status;
+ 15  
+ 16    ------------------------------------------------------------------
+ 17    PROCEDURE create_po (
+ 18  	 p_supplier_id	IN  NUMBER,
+ 19  	 p_warehouse_id IN  NUMBER,
+ 20  	 p_employee_id	IN  NUMBER,
+ 21  	 p_po_id	OUT NUMBER
+ 22    ) IS
+ 23  	 v_cnt NUMBER;
+ 24    BEGIN
+ 25  	 SELECT COUNT(*) INTO v_cnt FROM supplier WHERE supplier_id = p_supplier_id;
+ 26  	 IF v_cnt = 0 THEN
+ 27  	   RAISE_APPLICATION_ERROR(-20002, 'Supplier ' || p_supplier_id || ' does not exist');
+ 28  	 END IF;
+ 29  
+ 30  	 SELECT COUNT(*) INTO v_cnt FROM warehouse WHERE warehouse_id = p_warehouse_id;
+ 31  	 IF v_cnt = 0 THEN
+ 32  	   RAISE_APPLICATION_ERROR(-20002, 'Warehouse ' || p_warehouse_id || ' does not exist');
+ 33  	 END IF;
+ 34  
+ 35  	 SELECT COUNT(*) INTO v_cnt FROM employee WHERE employee_id = p_employee_id;
+ 36  	 IF v_cnt = 0 THEN
+ 37  	   RAISE_APPLICATION_ERROR(-20002, 'Employee ' || p_employee_id || ' does not exist');
+ 38  	 END IF;
+ 39  
+ 40  	 p_po_id := seq_po.NEXTVAL;
+ 41  
+ 42  	 INSERT INTO purchase_order (po_id, supplier_id, warehouse_id, employee_id, order_date, status)
+ 43  	 VALUES (p_po_id, p_supplier_id, p_warehouse_id, p_employee_id, SYSDATE, 'PENDING');
+ 44  
+ 45  	 COMMIT;
+ 46    EXCEPTION
+ 47  	 WHEN OTHERS THEN
+ 48  	   ROLLBACK;
+ 49  	   p_po_id := NULL;
+ 50  	   RAISE;
+ 51    END create_po;
+ 52  
+ 53    ------------------------------------------------------------------
+ 54    PROCEDURE add_po_item (
+ 55  	 p_po_id      IN NUMBER,
+ 56  	 p_product_id IN NUMBER,
+ 57  	 p_quantity   IN NUMBER,
+ 58  	 p_unit_cost  IN NUMBER DEFAULT NULL
+ 59    ) IS
+ 60  	 v_status purchase_order.status%TYPE;
+ 61  	 v_price  product.unit_price%TYPE;
+ 62    BEGIN
+ 63  	 IF p_quantity IS NULL OR p_quantity <= 0 THEN
+ 64  	   RAISE_APPLICATION_ERROR(-20007, 'Quantity must be greater than zero');
+ 65  	 END IF;
+ 66  
+ 67  	 v_status := po_status(p_po_id);
+ 68  	 IF v_status IN ('RECEIVED', 'CANCELLED') THEN
+ 69  	   RAISE_APPLICATION_ERROR(-20004, 'PO ' || p_po_id || ' is ' || v_status || '; items cannot be added');
+ 70  	 END IF;
+ 71  
+ 72  	 BEGIN
+ 73  	   SELECT unit_price INTO v_price FROM product WHERE product_id = p_product_id;
+ 74  	 EXCEPTION
+ 75  	   WHEN NO_DATA_FOUND THEN
+ 76  	     RAISE_APPLICATION_ERROR(-20002, 'Product ' || p_product_id || ' does not exist');
+ 77  	 END;
+ 78  
+ 79  	 INSERT INTO purchase_details (po_id, product_id, quantity, unit_cost, received_qty)
+ 80  	 VALUES (p_po_id, p_product_id, p_quantity, NVL(p_unit_cost, v_price), 0);
+ 81  
+ 82  	 COMMIT;
+ 83    EXCEPTION
+ 84  	 WHEN DUP_VAL_ON_INDEX THEN
+ 85  	   ROLLBACK;
+ 86  	   RAISE_APPLICATION_ERROR(-20005, 'Product ' || p_product_id || ' is already on PO ' || p_po_id);
+ 87  	 WHEN OTHERS THEN
+ 88  	   ROLLBACK;
+ 89  	   RAISE;
+ 90    END add_po_item;
+ 91  
+ 92    ------------------------------------------------------------------
+ 93    FUNCTION get_po_total (p_po_id IN NUMBER) RETURN NUMBER IS
+ 94  	 v_total NUMBER;
+ 95  	 v_dummy VARCHAR2(20);
+ 96    BEGIN
+ 97  	 v_dummy := po_status(p_po_id);   -- raises -20001 if the PO does not exist
+ 98  	 SELECT NVL(SUM(quantity * unit_cost), 0) INTO v_total
+ 99  	 FROM	purchase_details
+100  	 WHERE	po_id = p_po_id;
+101  	 RETURN v_total;
+102    END get_po_total;
+103  
+104    ------------------------------------------------------------------
+105    FUNCTION get_po_status (p_po_id IN NUMBER) RETURN VARCHAR2 IS
+106    BEGIN
+107  	 RETURN po_status(p_po_id);
+108    END get_po_status;
+109  
+110    ------------------------------------------------------------------
+111    PROCEDURE receive_stock (
+112  	 p_po_id      IN NUMBER,
+113  	 p_product_id IN NUMBER,
+114  	 p_qty	      IN NUMBER
+115    ) IS
+116  	 v_status    purchase_order.status%TYPE;
+117  	 v_warehouse purchase_order.warehouse_id%TYPE;
+118  	 v_ordered   purchase_details.quantity%TYPE;
+119  	 v_received  purchase_details.received_qty%TYPE;
+120    BEGIN
+121  	 IF p_qty IS NULL OR p_qty <= 0 THEN
+122  	   RAISE_APPLICATION_ERROR(-20007, 'Quantity received must be greater than zero');
+123  	 END IF;
+124  
+125  	 -- lock the PO row
+126  	 BEGIN
+127  	   SELECT status, warehouse_id INTO v_status, v_warehouse
+128  	   FROM   purchase_order
+129  	   WHERE  po_id = p_po_id
+130  	   FOR UPDATE;
+131  	 EXCEPTION
+132  	   WHEN NO_DATA_FOUND THEN
+133  	     RAISE_APPLICATION_ERROR(-20001, 'Purchase order ' || p_po_id || ' not found');
+134  	 END;
+135  
+136  	 IF v_status IN ('RECEIVED', 'CANCELLED') THEN
+137  	   RAISE_APPLICATION_ERROR(-20004, 'PO ' || p_po_id || ' is ' || v_status || '; nothing more can be received');
+138  	 END IF;
+139  
+140  	 -- lock the PO line
+141  	 BEGIN
+142  	   SELECT quantity, received_qty INTO v_ordered, v_received
+143  	   FROM   purchase_details
+144  	   WHERE  po_id = p_po_id AND product_id = p_product_id
+145  	   FOR UPDATE;
+146  	 EXCEPTION
+147  	   WHEN NO_DATA_FOUND THEN
+148  	     RAISE_APPLICATION_ERROR(-20003, 'Product ' || p_product_id || ' is not on PO ' || p_po_id);
+149  	 END;
+150  
+151  	 IF v_received + p_qty > v_ordered THEN
+152  	   RAISE_APPLICATION_ERROR(-20006,
+153  	     'Cannot receive ' || p_qty || ': only ' || (v_ordered - v_received) || ' still outstanding');
+154  	 END IF;
+155  
+156  	 -- 1) update the PO line (trigger TRG_PD_SYNC_PO_STATUS then updates the PO status)
+157  	 UPDATE purchase_details
+158  	 SET	received_qty = received_qty + p_qty
+159  	 WHERE	po_id = p_po_id AND product_id = p_product_id;
+160  
+161  	 -- 2) add the stock to the PO's warehouse (insert the row if it does not exist yet)
+162  	 MERGE INTO inventory i
+163  	 USING (SELECT p_product_id AS product_id, v_warehouse AS warehouse_id FROM dual) s
+164  	 ON    (i.product_id = s.product_id AND i.warehouse_id = s.warehouse_id)
+165  	 WHEN MATCHED THEN
+166  	   UPDATE SET i.quantity = i.quantity + p_qty, i.last_updated = SYSDATE
+167  	 WHEN NOT MATCHED THEN
+168  	   INSERT (product_id, warehouse_id, quantity, last_updated)
+169  	   VALUES (s.product_id, s.warehouse_id, p_qty, SYSDATE);
+170  
+171  	 -- 3) log the movement
+172  	 INSERT INTO stock_transaction
+173  		(txn_id, product_id, warehouse_id, txn_type, quantity, txn_date, reference_id)
+174  	 VALUES (seq_stock_txn.NEXTVAL, p_product_id, v_warehouse, 'RECEIPT', p_qty, SYSDATE, p_po_id);
+175  
+176  	 COMMIT;
+177    EXCEPTION
+178  	 WHEN OTHERS THEN
+179  	   ROLLBACK;
+180  	   RAISE;
+181    END receive_stock;
+182  
+183    ------------------------------------------------------------------
+184    PROCEDURE receive_full_po (p_po_id IN NUMBER) IS
+185  	 v_status purchase_order.status%TYPE;
+186    BEGIN
+187  	 v_status := po_status(p_po_id);
+188  	 IF v_status IN ('RECEIVED', 'CANCELLED') THEN
+189  	   RAISE_APPLICATION_ERROR(-20004, 'PO ' || p_po_id || ' is ' || v_status);
+190  	 END IF;
+191  
+192  	 FOR r IN (SELECT product_id, quantity - received_qty AS outstanding
+193  		   FROM   purchase_details
+194  		   WHERE  po_id = p_po_id AND received_qty < quantity
+195  		   ORDER  BY product_id)
+196  	 LOOP
+197  	   receive_stock(p_po_id, r.product_id, r.outstanding);
+198  	 END LOOP;
+199    END receive_full_po;
+200  
+201    ------------------------------------------------------------------
+202    PROCEDURE cancel_po (p_po_id IN NUMBER) IS
+203  	 v_status purchase_order.status%TYPE;
+204    BEGIN
+205  	 v_status := po_status(p_po_id);
+206  	 IF v_status <> 'PENDING' THEN
+207  	   RAISE_APPLICATION_ERROR(-20008,
+208  	     'PO ' || p_po_id || ' is ' || v_status || '; only PENDING orders can be cancelled');
+209  	 END IF;
+210  
+211  	 UPDATE purchase_order SET status = 'CANCELLED' WHERE po_id = p_po_id;
+212  	 COMMIT;
+213    EXCEPTION
+214  	 WHEN OTHERS THEN
+215  	   ROLLBACK;
+216  	   RAISE;
+217    END cancel_po;
+218  
+219    ------------------------------------------------------------------
+220    PROCEDURE print_po (p_po_id IN NUMBER) IS
+221  	 v_supplier  supplier.supplier_name%TYPE;
+222  	 v_warehouse warehouse.warehouse_name%TYPE;
+223  	 v_status    purchase_order.status%TYPE;
+224  	 v_date      purchase_order.order_date%TYPE;
+225    BEGIN
+226  	 BEGIN
+227  	   SELECT s.supplier_name, w.warehouse_name, po.status, po.order_date
+228  	   INTO   v_supplier, v_warehouse, v_status, v_date
+229  	   FROM   purchase_order po
+230  	   JOIN   supplier  s ON s.supplier_id	= po.supplier_id
+231  	   JOIN   warehouse w ON w.warehouse_id = po.warehouse_id
+232  	   WHERE  po.po_id = p_po_id;
+233  	 EXCEPTION
+234  	   WHEN NO_DATA_FOUND THEN
+235  	     RAISE_APPLICATION_ERROR(-20001, 'Purchase order ' || p_po_id || ' not found');
+236  	 END;
+237  
+238  	 DBMS_OUTPUT.PUT_LINE('------------------------------------------------------------');
+239  	 DBMS_OUTPUT.PUT_LINE('PO ' || p_po_id || '  |	' || v_status || '  |  ' || TO_CHAR(v_date, 'DD-Mon-YYYY'));
+240  	 DBMS_OUTPUT.PUT_LINE('Supplier : ' || v_supplier);
+241  	 DBMS_OUTPUT.PUT_LINE('Deliver to: ' || v_warehouse);
+242  	 DBMS_OUTPUT.PUT_LINE(RPAD('Product', 28) || LPAD('Ordered', 9) || LPAD('Received', 10) || LPAD('Unit cost', 12));
+243  
+244  	 FOR r IN (SELECT p.product_name, pd.quantity, pd.received_qty, pd.unit_cost
+245  		   FROM   purchase_details pd
+246  		   JOIN   product p ON p.product_id = pd.product_id
+247  		   WHERE  pd.po_id = p_po_id
+248  		   ORDER  BY p.product_id)
+249  	 LOOP
+250  	   DBMS_OUTPUT.PUT_LINE(RPAD(r.product_name, 28) || LPAD(r.quantity, 9)
+251  				|| LPAD(r.received_qty, 10) || LPAD(TO_CHAR(r.unit_cost, 'FM999,990.00'), 12));
+252  	 END LOOP;
+253  
+254  	 DBMS_OUTPUT.PUT_LINE('PO total: ' || TO_CHAR(get_po_total(p_po_id), 'FM999,999,990.00'));
+255  	 DBMS_OUTPUT.PUT_LINE('------------------------------------------------------------');
+256    END print_po;
+257  
+258  END pkg_procurement;
+259  /
+
+Package body created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> -- @04_packages/pkg_inventory.sql				   (Tahir)
+SQL> -- @04_packages/pkg_reports.sql				   (Tooba)
+SQL> 
+SQL> PROMPT ===== 5. Triggers =====
+===== 5. Triggers =====
+SQL> @05_triggers/ismail_triggers.sql
+SQL> -- =====================================================================
+SQL> -- 05_triggers/ismail_triggers.sql 	OWNER: Ayesha Ismail
+SQL> -- 1) Auto-ID triggers (BEFORE INSERT, take the next sequence value if no id given)
+SQL> -- 2) TRG_PD_BLOCK_CLOSED_PO: no new items on a RECEIVED / CANCELLED PO
+SQL> -- 3) TRG_PD_SYNC_PO_STATUS : compound trigger that keeps PO status in step with
+SQL> --    received quantities (PENDING -> PARTIAL -> RECEIVED). A compound trigger is used
+SQL> --    to avoid the "mutating table" error (ORA-04091) when re-reading PURCHASE_DETAILS.
+SQL> -- NOTE: INVENTORY is NOT updated by triggers; receive_stock does it (agreed rule).
+SQL> -- =====================================================================
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER trg_category_bi
+  2  BEFORE INSERT ON category FOR EACH ROW
+  3  BEGIN
+  4    IF :NEW.category_id IS NULL THEN :NEW.category_id := seq_category.NEXTVAL; END IF;
+  5  END;
+  6  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER trg_product_bi
+  2  BEFORE INSERT ON product FOR EACH ROW
+  3  BEGIN
+  4    IF :NEW.product_id IS NULL THEN :NEW.product_id := seq_product.NEXTVAL; END IF;
+  5  END;
+  6  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER trg_supplier_bi
+  2  BEFORE INSERT ON supplier FOR EACH ROW
+  3  BEGIN
+  4    IF :NEW.supplier_id IS NULL THEN :NEW.supplier_id := seq_supplier.NEXTVAL; END IF;
+  5  END;
+  6  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER trg_warehouse_bi
+  2  BEFORE INSERT ON warehouse FOR EACH ROW
+  3  BEGIN
+  4    IF :NEW.warehouse_id IS NULL THEN :NEW.warehouse_id := seq_warehouse.NEXTVAL; END IF;
+  5  END;
+  6  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER trg_employee_bi
+  2  BEFORE INSERT ON employee FOR EACH ROW
+  3  BEGIN
+  4    IF :NEW.employee_id IS NULL THEN :NEW.employee_id := seq_employee.NEXTVAL; END IF;
+  5  END;
+  6  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER trg_po_bi
+  2  BEFORE INSERT ON purchase_order FOR EACH ROW
+  3  BEGIN
+  4    IF :NEW.po_id IS NULL THEN :NEW.po_id := seq_po.NEXTVAL; END IF;
+  5  END;
+  6  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER trg_pd_block_closed_po
+  2  BEFORE INSERT ON purchase_details
+  3  FOR EACH ROW
+  4  DECLARE
+  5    v_status purchase_order.status%TYPE;
+  6  BEGIN
+  7    SELECT status INTO v_status FROM purchase_order WHERE po_id = :NEW.po_id;
+  8    IF v_status IN ('RECEIVED', 'CANCELLED') THEN
+  9  	 RAISE_APPLICATION_ERROR(-20010, 'PO ' || :NEW.po_id || ' is ' || v_status || '; items cannot be added');
+ 10    END IF;
+ 11  EXCEPTION
+ 12    WHEN NO_DATA_FOUND THEN
+ 13  	 NULL;	 -- the foreign key reports a missing PO
+ 14  END;
+ 15  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER trg_pd_sync_po_status
+  2  FOR UPDATE OF received_qty ON purchase_details
+  3  COMPOUND TRIGGER
+  4  
+  5    TYPE t_po_list IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
+  6    g_pos t_po_list;
+  7  
+  8    AFTER EACH ROW IS
+  9    BEGIN
+ 10  	 g_pos(g_pos.COUNT + 1) := :NEW.po_id;	 -- remember which POs were touched
+ 11    END AFTER EACH ROW;
+ 12  
+ 13    AFTER STATEMENT IS
+ 14  	 v_ordered  NUMBER;
+ 15  	 v_received NUMBER;
+ 16    BEGIN
+ 17  	 FOR i IN 1 .. g_pos.COUNT LOOP
+ 18  	   SELECT SUM(quantity), SUM(received_qty)
+ 19  	   INTO   v_ordered, v_received
+ 20  	   FROM   purchase_details
+ 21  	   WHERE  po_id = g_pos(i);
+ 22  
+ 23  	   UPDATE purchase_order
+ 24  	   SET	  status = CASE
+ 25  			     WHEN v_received = 0	  THEN 'PENDING'
+ 26  			     WHEN v_received >= v_ordered THEN 'RECEIVED'
+ 27  			     ELSE 'PARTIAL'
+ 28  			   END
+ 29  	   WHERE  po_id = g_pos(i)
+ 30  	   AND	  status <> 'CANCELLED';
+ 31  	 END LOOP;
+ 32    END AFTER STATEMENT;
+ 33  
+ 34  END trg_pd_sync_po_status;
+ 35  /
+
+Trigger created.
+
+SQL> SHOW ERRORS
+No errors.
+SQL> -- @05_triggers/tahir_triggers.sql 			   (Tahir)
+SQL> 
+SQL> PROMPT ===== 6. Views =====
+===== 6. Views =====
+SQL> @01_master_data/ismail_reports.sql
+SQL> -- =====================================================================
+SQL> -- 01_master_data/ismail_reports.sql	OWNER: Ayesha Ismail
+SQL> -- Supplier-wise purchase report and incoming stock report (as views).
+SQL> -- Needs STOCK_TRANSACTION (Tooba) for the incoming report.
+SQL> -- =====================================================================
+SQL> CREATE OR REPLACE VIEW v_supplier_purchase_report AS
+  2  SELECT s.supplier_id,
+  3  	    s.supplier_name,
+  4  	    COUNT(DISTINCT po.po_id)			AS total_orders,
+  5  	    NVL(SUM(pd.quantity), 0)			AS units_ordered,
+  6  	    NVL(SUM(pd.received_qty), 0)		AS units_received,
+  7  	    NVL(SUM(pd.quantity * pd.unit_cost), 0)	AS order_value,
+  8  	    NVL(SUM(pd.received_qty * pd.unit_cost), 0) AS received_value
+  9  FROM   supplier s
+ 10  LEFT JOIN purchase_order	po ON po.supplier_id = s.supplier_id AND po.status <> 'CANCELLED'
+ 11  LEFT JOIN purchase_details pd ON pd.po_id = po.po_id
+ 12  GROUP  BY s.supplier_id, s.supplier_name;
+
+View created.
+
+SQL> 
+SQL> CREATE OR REPLACE VIEW v_incoming_stock_report AS
+  2  SELECT st.txn_id,
+  3  	    st.txn_date,
+  4  	    w.warehouse_name,
+  5  	    p.product_name,
+  6  	    st.quantity,
+  7  	    st.reference_id AS po_id,
+  8  	    s.supplier_name
+  9  FROM   stock_transaction st
+ 10  JOIN   product  p ON p.product_id	 = st.product_id
+ 11  JOIN   warehouse w ON w.warehouse_id = st.warehouse_id
+ 12  LEFT JOIN purchase_order po ON po.po_id = st.reference_id
+ 13  LEFT JOIN supplier s	 ON s.supplier_id = po.supplier_id
+ 14  WHERE  st.txn_type = 'RECEIPT';
+
+View created.
+
+SQL> 
+SQL> PROMPT Reports created: V_SUPPLIER_PURCHASE_REPORT, V_INCOMING_STOCK_REPORT.
+Reports created: V_SUPPLIER_PURCHASE_REPORT, V_INCOMING_STOCK_REPORT.
+SQL> -- @03_reporting_admin/views.sql				   (Tooba)
+SQL> 
+SQL> SPOOL OFF

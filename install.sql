@@ -20,7 +20,7 @@ PROMPT ===== 1. Master data tables (Ismail) =====
 
 PROMPT ===== 2. Inventory + stock transaction tables =====
 -- TEMPORARY stand-ins so PKG_PROCUREMENT compiles. Replace each line with the real script when it exists:
-@dev_stubs/stub_inventory.sql
+@02_inventory_ops/create_tables.sql
 -- TAHIR: replace the line above with  @02_inventory_ops/create_tables.sql
 @dev_stubs/stub_stock_transaction.sql
 -- TOOBA: replace the line above with  @03_reporting_admin/create_stock_transaction.sql   (must create SEQ_STOCK_TXN)
