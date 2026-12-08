@@ -8,7 +8,20 @@ SET ECHO ON
 WHENEVER SQLERROR CONTINUE
 
 -- ---- (Tooba) materialized views, views, STOCK_TRANSACTION ----
+
 -- ---- (Tahir) triggers, packages, STOCK_TRANSFER, STOCK_DISPATCH, INVENTORY, AUDIT_LOG ----
+DROP TRIGGER trg_inv_block_negative;
+DROP TRIGGER trg_inv_low_stock;
+DROP TRIGGER trg_audit_product;
+DROP TRIGGER trg_audit_inventory;
+DROP PACKAGE pkg_inventory;
+DROP TABLE stock_transfer CASCADE CONSTRAINTS;
+DROP TABLE stock_dispatch CASCADE CONSTRAINTS;
+DROP TABLE audit_log      CASCADE CONSTRAINTS;
+DROP TABLE inventory      CASCADE CONSTRAINTS;
+DROP SEQUENCE seq_transfer;
+DROP SEQUENCE seq_dispatch;
+DROP SEQUENCE seq_audit;
 
 -- ---- Ismail: distribution objects ----
 DROP MATERIALIZED VIEW mv_inv_khi_replica;
@@ -22,9 +35,8 @@ DROP VIEW v_incoming_stock_report;
 DROP VIEW v_supplier_purchase_report;
 DROP PACKAGE pkg_procurement;
 
--- ---- stand-in tables (owned by Tahir / Tooba once merged) ----
+-- ---- stand-in tables (owned by Tooba once merged) ----
 DROP TABLE stock_transaction CASCADE CONSTRAINTS;
-DROP TABLE inventory         CASCADE CONSTRAINTS;
 DROP SEQUENCE seq_stock_txn;
 
 -- ---- Ismail: procurement and master data ----
