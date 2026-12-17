@@ -9,6 +9,15 @@ WHENEVER SQLERROR CONTINUE
 
 -- ---- (Tooba) materialized views, views, STOCK_TRANSACTION ----
 
+DROP PACKAGE pkg_reports;
+DROP MATERIALIZED VIEW mv_most_dispatched;
+DROP MATERIALIZED VIEW mv_inventory_summary;
+DROP VIEW v_most_dispatched_products;
+DROP VIEW v_incoming_vs_outgoing;
+DROP VIEW v_warehouse_inventory_summary;
+DROP VIEW v_products_per_warehouse;
+
+
 -- ---- (Tahir) triggers, packages, STOCK_TRANSFER, STOCK_DISPATCH, INVENTORY, AUDIT_LOG ----
 DROP TRIGGER trg_inv_block_negative;
 DROP TRIGGER trg_inv_low_stock;
