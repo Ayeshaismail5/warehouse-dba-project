@@ -38,19 +38,19 @@ The project is organized into the following folders:
 
 | Folder | Description | Owner |
 |---|---|---|
-| `00_setup/` | Initial WMS user creation and database privileges | Ismail |
-| `01_master_data/` | Warehouses, products, suppliers, purchase orders, and query showcase | Ismail |
+| `00_setup/` | Initial WMS user creation and database privileges | Ayesha_Ismail |
+| `01_master_data/` | Warehouses, products, suppliers, purchase orders, and query showcase | Ayesha_Ismail |
 | `02_inventory_ops/` | Inventory and stock transaction management | Ayesha Tahir |
 | `03_reporting_admin/` | Views, materialized views, and quarterly partitioning | Tooba Subhan |
 | `04_packages/` | PL/SQL packages: `pkg_procurement`, `pkg_inventory`, and `pkg_reports` | All |
 | `05_triggers/` | Business rule validations and low-stock alert triggers | All |
 | `06_data/` | Sample datasets, including `inventory_data.sql` and `history_data.sql` | All |
 | `07_security_backup/` | Database roles, privileges, and backup/recovery scripts | Tooba Subhan |
-| `08_distribution/` | Distributed schemas, fragmentation, and replication (KHI/LHE/ISB) | Ismail |
-| `ui/` | Streamlit web dashboard and Oracle database connection (`ui/db.py`) | Team |
-| `.streamlit/` | Streamlit configuration | Team |
-| `tests/` | Automated tests, including `run_all.sql` and `check_ui_objects.sql` | Team |
-| `docs/` | Project documentation and viva preparation guide (`PROJECT_GUIDE.md`) | Team |
+| `08_distribution/` | Distributed schemas, fragmentation, and replication (KHI/LHE/ISB) | Ayesha_Ismail |
+| `ui/` | Streamlit web dashboard and Oracle database connection (`ui/db.py`) | All |
+| `.streamlit/` | Streamlit configuration | All |
+| `tests/` | Automated tests, including `run_all.sql` and `check_ui_objects.sql` | All |
+| `docs/` | Project documentation and viva preparation guide (`PROJECT_GUIDE.md`) | All |
 
 ---
 
