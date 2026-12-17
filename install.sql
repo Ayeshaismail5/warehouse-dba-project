@@ -22,18 +22,18 @@ PROMPT ===== 2. Inventory + stock transaction tables =====
 -- TEMPORARY stand-ins so PKG_PROCUREMENT compiles. Replace each line with the real script when it exists:
 @02_inventory_ops/create_tables.sql
 -- TAHIR: replace the line above with  @02_inventory_ops/create_tables.sql
-@dev_stubs/stub_stock_transaction.sql
+@03_reporting_admin/create_stock_transaction.sql
 -- TOOBA: replace the line above with  @03_reporting_admin/create_stock_transaction.sql   (must create SEQ_STOCK_TXN)
 
 PROMPT ===== 3. Sample data =====
 @06_data/master_data.sql
 @06_data/inventory_data.sql                                (Tahir)
--- @06_data/history_data.sql                                  (Tooba)
+@06_data/history_data.sql                                  (Tooba)
 
 PROMPT ===== 4. Packages =====
 @04_packages/pkg_procurement.sql
 @04_packages/pkg_inventory.sql                             (Tahir)
--- @04_packages/pkg_reports.sql                               (Tooba)
+@04_packages/pkg_reports.sql                               (Tooba)
 
 PROMPT ===== 5. Triggers =====
 @05_triggers/ismail_triggers.sql
@@ -41,7 +41,7 @@ PROMPT ===== 5. Triggers =====
 
 PROMPT ===== 6. Views =====
 @01_master_data/ismail_reports.sql
--- @03_reporting_admin/views.sql                              (Tooba)
+@03_reporting_admin/views.sql                              (Tooba)
 
 SPOOL OFF
 PROMPT Install finished. Check logs/install.log for any errors (ORA- messages).
