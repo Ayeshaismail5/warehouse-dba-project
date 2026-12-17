@@ -22,7 +22,7 @@ PROMPT ===== 2. Inventory + stock transaction tables =====
 -- TEMPORARY stand-ins so PKG_PROCUREMENT compiles. Replace each line with the real script when it exists:
 @02_inventory_ops/create_tables.sql
 -- TAHIR: replace the line above with  @02_inventory_ops/create_tables.sql
-@dev_stubs/stub_stock_transaction.sql
+@03_reporting_admin/create_stock_transaction.sql
 -- TOOBA: replace the line above with  @03_reporting_admin/create_stock_transaction.sql   (must create SEQ_STOCK_TXN)
 
 PROMPT ===== 3. Sample data =====
